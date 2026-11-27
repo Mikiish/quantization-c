@@ -365,6 +365,7 @@ BenchmarkResult benchmark_quantization(
         auto QB = quantize_matrix<Q>(B);
         return quantized_matmul<Acc>(QA, QB);
     });
+    stats.print();
     return stats;
 }
 
