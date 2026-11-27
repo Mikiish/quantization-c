@@ -384,7 +384,7 @@ void benchmark_precision(
     printf("\nINT8 / INT32 Quantized multiplication:\n");
     benchmark_quantization<int8_t, int32_t, T>(A, B, AB);
     printf("\nINT16 / INT32 Quantized multiplication:\n");
-    benchmark_quantization<int16_t, int32_t, T>(A, B, AB
+    benchmark_quantization<int16_t, int32_t, T>(A, B, AB);
 }
 
 int main(void) {
