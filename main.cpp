@@ -347,7 +347,7 @@ BenchmarkResult benchmark(
 }
 
 template<typename Q, typename Acc, typename T>
-void benchmark_quantization(
+BenchmarkResult benchmark_quantization(
     const Matrix<T>& A,
     const Matrix<T>& B,
     const Matrix<T>& AB
@@ -365,7 +365,7 @@ void benchmark_quantization(
         auto QB = quantize_matrix<Q>(B);
         return quantized_matmul<Acc>(QA, QB);
     });
-    stats.print();
+    return stats;
 }
 
 template<typename T>
@@ -382,9 +382,10 @@ void benchmark_precision(
     });
     stats_direct.print();
     printf("\nINT8 / INT32 Quantized multiplication:\n");
-    benchmark_quantization<int8_t, int32_t, T>(A, B, AB);
-    printf("\nINT16 / INT32 Quantized multiplication:\n");
-    benchmark_quantization<int16_t, int32_t, T>(A, B, AB);
+    auto stats_q8 = benchmark_quantization<int8_t, int32_t, T>(A, B, AB);
+    printf("\nINT16 / INT64 Quantized multiplication:\n");
+    auto stats_q16 = benchmark_quantization<int16_t, int64_t, T>(A, B, AB);
+    printf("Speedup: %.2fx\n", stats_direct.median_ms / stats_q8.median_ms);
 }
 
 int main(void) {
