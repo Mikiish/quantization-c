@@ -385,7 +385,8 @@ void benchmark_precision(
     auto stats_q8 = benchmark_quantization<int8_t, int32_t, T>(A, B, AB);
     printf("\nINT16 / INT64 Quantized multiplication:\n");
     auto stats_q16 = benchmark_quantization<int16_t, int64_t, T>(A, B, AB);
-    printf("Speedup: %.2fx\n", stats_direct.median_ms / stats_q8.median_ms);
+    printf("INT 8 Speedup: %.2fx\n", stats_direct.median_ms / stats_q8.median_ms);
+    printf("INT16 Speedup: %.2fx\n", stats_direct.median_ms / stats_q16.median_ms);
 }
 
 int main(void) {
