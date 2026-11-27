@@ -9,6 +9,8 @@
 #include <random>
 #include <vector>
 #include <algorithm>
+#include <numeric>
+#include <limits>
 using namespace std;
 
 template<typename T>
@@ -26,38 +28,38 @@ T max_abs(const T *data, size_t n) {
     return max;
 }
 
-template<typename T>
+template<typename Q, typename T>
 T quant_scale(const T *data, size_t n) {
     T max_value = max_abs(data, n);
     if (max_value == T(0)) {
         return T(1); // Éviter la division par zéro, retourner 1.0f.
     }
-    return max_value / T(127); // Échelle pour quantification sur 8 bits.
+    return max_value / static_cast<T>(std::numeric_limits<Q>::max()); // Échelle pour quantification
 }
 
-template<typename T>
-int8_t quantize_scalar(T x, T scale) {
+template<typename Q, typename T>
+Q quantize_scalar(T x, T scale) {
+    T bound = static_cast<T>(std::numeric_limits<Q>::max());
     T q = round(x / scale);
-    q = fmax(q, T(-127)); // Limiter à l'intervalle [-127, 127]
-    q = fmin(q, T(127)); // Limiter à l'intervalle [-127, 127]
-    return (int8_t)q;
+    q = std::clamp(q, -bound, bound);
+    return static_cast<Q>(q);
 }
 
-template<typename T>
+template<typename Q, typename T>
 void quantize_array(
     const T *input,
-    int8_t *output,
+    Q *output,
     size_t n,
     T scale
 ){
     for (size_t i = 0; i < n; i++) {
-        output[i] = quantize_scalar(input[i], scale);
+        output[i] = quantize_scalar<Q>(input[i], scale);
     }
 }
 
-template<typename T>
+template<typename Q, typename T>
 void dequantize_array(
-    const int8_t *input,
+    const Q *input,
     T *output,
     size_t n,
     T scale
@@ -135,7 +137,7 @@ struct Matrix {
         for (size_t i = 0; i < rows; ++i) {
             printf("[ ");
             for (size_t j = 0; j < cols; ++j) {
-                printf("%f ", static_cast<double>(data[i * cols + j]));
+                printf("%.20Lf ", static_cast<long double>(data[i * cols + j]));
             }
             printf("]\n");
         }
@@ -153,26 +155,26 @@ Matrix<float> create_vandermonde_matrix(vector<float> &vec) {
     return mat;
 }
 
-template<typename T>
-struct Q8Matrix {
-    Matrix<int8_t> mat;
+template<typename T, typename Q>
+struct QMatrix {
+    Matrix<Q> mat;
     T scale;
-    Q8Matrix(size_t rows, size_t cols, T scale)
+    QMatrix(size_t rows, size_t cols, T scale)
         : mat(rows, cols), scale(scale) {}
 };
 
-template<typename T>
-Q8Matrix<T> quantize_matrix(const Matrix<T> &input) {
+template<typename Q, typename T>
+QMatrix<T, Q> quantize_matrix(const Matrix<T> &input) {
     size_t rows = input.rows;
     size_t cols = input.cols;
-    T scale = quant_scale(input.data, rows * cols);
-    Q8Matrix<T> qmat(rows, cols, scale);
+    T scale = quant_scale<Q>(input.data, rows * cols);
+    QMatrix<T, Q> qmat(rows, cols, scale);
     quantize_array(input.data, qmat.mat.data, rows * cols, scale);
     return qmat;
 }
 
-template<typename T>
-Matrix<T> dequantize_matrix(const Q8Matrix<T> &qmat) {
+template<typename T, typename Q>
+Matrix<T> dequantize_matrix(const QMatrix<T, Q> &qmat) {
     size_t rows = qmat.mat.rows;
     size_t cols = qmat.mat.cols;
     Matrix<T> mat(rows, cols);
@@ -224,12 +226,12 @@ Matrix<Acc> matmul_ikj(
 /* Remarque : INT8 vaut 127 au max et 2^31-1 pour un INT32, le coef maximal d'un produit de matrice quantifiée est n*127^2.
     On peut donc multiplier des matrices de taille n < 2^31/(127^2) = 133169. On est donc très loin d'avoir un overflow sur un int32_t.
 */
-template<typename T = float>
+template<typename Acc, typename T, typename Q>
 Matrix<T> quantized_matmul(
-    const Q8Matrix<T>& QA,
-    const Q8Matrix<T>& QB
+    const QMatrix<T, Q>& QA,
+    const QMatrix<T, Q>& QB
 ) {
-    Matrix<int32_t> S = matmul_ikj<int8_t, int32_t>(QA.mat, QB.mat); // Cette matrice n'est PAS la quantifiée du produit !
+    Matrix<Acc> S = matmul_ikj<Q, Acc>(QA.mat, QB.mat); // Cette matrice n'est PAS la quantifiée du produit !
     Matrix<T> C(S.rows, S.cols);
     T scale = QA.scale * QB.scale;
     for (size_t i = 0; i < S.rows; ++i) {
@@ -344,6 +346,47 @@ BenchmarkResult benchmark(
     return result;
 }
 
+template<typename Q, typename Acc, typename T>
+void benchmark_quantization(
+    const Matrix<T>& A,
+    const Matrix<T>& B,
+    const Matrix<T>& AB
+) {
+    auto QA = quantize_matrix<Q>(A);
+    auto QB = quantize_matrix<Q>(B);
+    auto QAB = quantized_matmul<Acc>(QA, QB);
+    auto err = compute_errors(AB.data, QAB.data, AB.rows * AB.cols);
+    printf("Error metrics for quantized matrix multiplication:\n");
+    printf("  Max Error: %.15Lf\n", err.max_error);
+    printf("  MSE: %.15Lf\n", err.mse);
+    printf("  Relative Error: %.15Lf\n", err.relative_error);
+    auto stats = benchmark([&]() {
+        auto QA = quantize_matrix<Q>(A);
+        auto QB = quantize_matrix<Q>(B);
+        return quantized_matmul<Acc>(QA, QB);
+    });
+    stats.print();
+}
+
+template<typename T>
+void benchmark_precision(
+    const Matrix<T>& A,
+    const Matrix<T>& B,
+    const char* name
+) {
+    auto AB = matmul_ikj<T, T>(A, B);
+    printf("\n=== %s ===\n", name);
+    printf("\nDirect multiplication:\n");
+    auto stats_direct = benchmark([&]() {
+        return matmul_ikj<T, T>(A, B);
+    });
+    stats_direct.print();
+    printf("\nINT8 / INT32 Quantized multiplication:\n");
+    benchmark_quantization<int8_t, int32_t, T>(A, B, AB);
+    printf("\nINT16 / INT32 Quantized multiplication:\n");
+    benchmark_quantization<int16_t, int32_t, T>(A, B, AB
+}
+
 int main(void) {
     std::random_device rd;
     auto seed = rd(); // Générer une graine aléatoire
@@ -357,72 +400,21 @@ int main(void) {
     auto B64 = cast_matrix<double>(B80);
     auto A32 = cast_matrix<float>(A80);
     auto B32 = cast_matrix<float>(B80);
+
+    // Precision benchmarking
+    benchmark_precision(A32, B32, "FP32");
+    benchmark_precision(A64, B64, "FP64");
+    benchmark_precision(A80, B80, "FP80");
+
+    // Multiplication comparison
     auto AB80 = matmul_ikj<long double, long double>(A80, B80);
     auto AB64 = matmul_ikj<double, double>(A64, B64);
     auto AB32 = matmul_ikj<float, float>(A32, B32);
-    auto Q80 = quantized_matmul<long double>(quantize_matrix(A80), quantize_matrix(B80));
-    auto Q64 = quantized_matmul<double>(quantize_matrix(A64), quantize_matrix(B64));
-    auto Q32 = quantized_matmul<float>(quantize_matrix(A32), quantize_matrix(B32));
-    auto err80 = compute_errors<long double, long double>(AB80.data, Q80.data, rows * rows);
-    auto err64 = compute_errors<double, double>(AB64.data, Q64.data, rows * rows);
-    auto err32 = compute_errors<float, float>(AB32.data, Q32.data, rows * rows);
-    printf("Error metrics for FP32 quantized matrix multiplication:\n");
-    printf("  Max Error: %.10Lf\n", err32.max_error);
-    printf("  MSE: %.10Lf\n", err32.mse);
-    printf("  Relative Error: %.10Lf\n", err32.relative_error);
-    printf("Error metrics for FP64 quantized matrix multiplication:\n");
-    printf("  Max Error: %.10Lf\n", err64.max_error);
-    printf("  MSE: %.10Lf\n", err64.mse);
-    printf("  Relative Error: %.10Lf\n", err64.relative_error);
-    printf("Error metrics for FP80 quantized matrix multiplication:\n");
-    printf("  Max Error: %.10Lf\n", err80.max_error);
-    printf("  MSE: %.10Lf\n", err80.mse);
-    printf("  Relative Error: %.10Lf\n", err80.relative_error);
-
-    // Benchmarking FP32 matrix multiplication
-    auto stats_fp32 = benchmark([&]() {
-        return matmul_ikj<float, float>(A32, B32);
-    });
-    printf("Benchmarking FP32 matrix multiplication (%zu x %zu) ...\n", rows, cols);
-    stats_fp32.print();
-    auto stats_q32 = benchmark([&]() {
-        auto QA = quantize_matrix(A32);
-        auto QB = quantize_matrix(B32);
-        return quantized_matmul<float>(QA, QB);
-    });
-    printf("Benchmarking FP32 quantized matrix multiplication (%zu x %zu) ...\n", rows, cols);
-    stats_q32.print();
-    printf("Speedup of quantized FP32 over FP32: %.2f\n\n", stats_fp32.mean_ms / stats_q32.mean_ms);
-
-    // Benchmarking FP64 matrix multiplication
-    auto stats_fp64 = benchmark([&]() {
-        return matmul_ikj<double, double>(A64, B64);
-    });
-    printf("Benchmarking FP64 matrix multiplication (%zu x %zu) ...\n", rows, cols);
-    stats_fp64.print();
-    auto stats_q64 = benchmark([&]() {
-        auto QA = quantize_matrix(A64);
-        auto QB = quantize_matrix(B64);
-        return quantized_matmul<double>(QA, QB);
-    });
-    printf("Benchmarking FP64 quantized matrix multiplication (%zu x %zu) ...\n", rows, cols);
-    stats_q64.print();
-    printf("Speedup of quantized FP64 over FP64: %.2f\n\n", stats_fp64.mean_ms / stats_q64.mean_ms);
-
-    // Benchmarking FP80 matrix multiplication
-    auto stats_fp80 = benchmark([&]() {
-        return matmul_ikj<long double, long double>(A80, B80);
-    });
-    printf("Benchmarking FP80 matrix multiplication (%zu x %zu) ...\n", rows, cols);
-    stats_fp80.print();
-    auto stats_q80 = benchmark([&]() {
-        auto QA = quantize_matrix(A80);
-        auto QB = quantize_matrix(B80);
-        return quantized_matmul<long double>(QA, QB);
-    });
-    printf("Benchmarking FP80 quantized matrix multiplication (%zu x %zu) ...\n", rows, cols);
-    stats_q80.print();
-    printf("Speedup of quantized FP80 over FP80: %.2f\n\n", stats_fp80.median_ms / stats_q80.median_ms);
+    auto err32 = compute_errors(AB80.data, AB32.data, AB80.rows * AB80.cols);
+    auto err64 = compute_errors(AB80.data, AB64.data, AB80.rows * AB80.cols);
+    printf("\n=== Precision Comparison ===\n");
+    printf("FP32 relative error: %.20Lf\n", err32.relative_error);
+    printf("FP64 relative error: %.20Lf\n", err64.relative_error);
 
     return 0;
 }
