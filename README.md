@@ -2,6 +2,8 @@
 
 Projet pédagogique et expérimental en **C++20** consacré à la quantification numérique et à la multiplication matricielle.
 
+Compilation : g++ -std=c++20 -O3 -Wall -Wextra -Wpedantic -g -O3 main.cpp -o main
+
 ## Position du problème
 
 Dans les réseaux neuronaux, la représentation des poids et des activations conditionne à la fois l'empreinte mémoire, le coût des opérations et la précision des résultats. La **quantification** remplace une représentation numérique (par exemple FP32) par un format plus compact (par exemple INT8 ou INT4), puis reconstruit, si nécessaire, une approximation en virgule flottante.
