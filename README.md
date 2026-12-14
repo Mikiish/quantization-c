@@ -89,8 +89,8 @@ La matrice quantifiée $Q_A$ est définie coefficient par coefficient par
 
 $$
 (Q_A)_{ij}=
-\operatorname{clip}_{[-q_{\max},q_{\max}]}
-\left(\operatorname{round}\left(\frac{A_{ij}}{s_A}\right)\right).
+\mathrm{clip}_{[-q_{\max},q_{\max}]}
+\left(\mathrm{round}\left(\frac{A_{ij}}{s_A}\right)\right).
 $$
 
 On reconstruit alors une approximation $\widehat A=s_AQ_A$.
