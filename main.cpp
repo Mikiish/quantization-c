@@ -368,6 +368,11 @@ struct BenchmarkResult {
     }
 };
 
+struct QuantBenchmarkResult {
+    BenchmarkResult kernel;
+    BenchmarkResult full;
+};
+
 template<typename Func>
 BenchmarkResult benchmark(
     Func operation,
@@ -408,7 +413,7 @@ BenchmarkResult benchmark(
 }
 
 template<typename Q, typename Acc, typename T, typename Mul>
-BenchmarkResult benchmark_quantization(
+QuantBenchmarkResult benchmark_quantization(
     const Matrix<T>& A,
     const Matrix<T>& B,
     const Matrix<T>& AB,
@@ -457,7 +462,7 @@ BenchmarkResult benchmark_quantization(
         return quantized_matmul<Acc>(QA, QB, mul);
     });
     stats.print();
-    return stats;
+    return {stats_kernel, stats};
 }
 
 template<typename T, typename Mul, typename Mul8, typename Mul16>
@@ -480,14 +485,17 @@ void benchmark_precision(
     auto stats_q8 = benchmark_quantization<int8_t, int32_t>(A, B, AB, mul8);
     printf("\nINT16 / INT64 Quantized multiplication:\n");
     auto stats_q16 = benchmark_quantization<int16_t, int64_t>(A, B, AB, mul16);
-    printf("INT 8 Speedup: %.2fx\n", stats_direct.median_ms / stats_q8.median_ms);
-    printf("INT16 Speedup: %.2fx\n", stats_direct.median_ms / stats_q16.median_ms);
+    printf("INT8 Kernel Speedup: %.2fx\n", stats_direct.median_ms / stats_q8.kernel.median_ms);
+    printf("INT8 Full Speedup: %.2fx\n", stats_direct.median_ms / stats_q8.full.median_ms);
+    printf("INT16 Kernel Speedup: %.2fx\n", stats_direct.median_ms / stats_q16.kernel.median_ms);
+    printf("INT16 Full Speedup: %.2fx\n", stats_direct.median_ms / stats_q16.full.median_ms);
 }
 
 int main(void) {
-    std::random_device rd;
-    auto seed = rd(); // Générer une graine aléatoire
-    std::mt19937 rng(seed);
+    //std::random_device rd;
+    //auto seed = rd();
+    auto seed = 42; // Graine fixe pour la reproductibilité
+    std::mt19937 rng(42);
     printf("Random seed: %u\n", seed);
     constexpr size_t rows = 512;
     constexpr size_t cols = 512;

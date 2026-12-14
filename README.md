@@ -67,8 +67,11 @@ $$
 Environnement de développement : Linux / WSL2, GCC, C++20.
 
 ```bash
-g++ -std=c++20 -O3 -Wall -Wextra -Wpedantic main.cpp -o main
-./main
+g++ -std=c++20 -O3 -march=native main.cpp -o main -ldnnl
+OMP_NUM_THREADS=1 ./main | tee "benchmark-$(date +%Y%m%d-%H%M%S).txt"
+OMP_NUM_THREADS=1 ONEDNN_MAX_CPU_ISA=AVX512_CORE_VNNI ./main | tee benchmark-vnni.txt
+OMP_NUM_THREADS=1 ONEDNN_MAX_CPU_ISA=AVX512_CORE ./main | tee benchmark-no-vnni.txt
+OMP_NUM_THREADS=1 ONEDNN_MAX_CPU_ISA=AVX2 ./main | tee benchmark-avx2.txt
 ```
 
 ## Rapports de développement

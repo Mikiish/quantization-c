@@ -1,0 +1,457 @@
+Random seed: 42
+
+=== FP32 - Simple ===
+
+Direct multiplication:
+Benchmark Results:
+  Min Time: 7.080756 ms
+  Max Time: 7.714262 ms
+  Mean Time: 7.219779 ms
+  Median Time: 7.115842 ms
+  Stddev Time: 0.224177 ms
+  Checksum: -27690.614413
+
+INT8 / INT32 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 1.608787536621094
+  MSE: 0.123585829893483
+  Relative Error: 0.015522294905392
+
+Quantization de A
+Benchmark Results:
+  Min Time: 0.719587 ms
+  Max Time: 0.744484 ms
+  Mean Time: 0.726905 ms
+  Median Time: 0.723114 ms
+  Stddev Time: 0.007296 ms
+  Checksum: 188738.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 0.719107 ms
+  Max Time: 0.731239 ms
+  Mean Time: 0.723784 ms
+  Median Time: 0.723274 ms
+  Stddev Time: 0.003253 ms
+  Checksum: -178948.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 5.437580 ms
+  Max Time: 5.901799 ms
+  Mean Time: 5.518114 ms
+  Median Time: 5.484548 ms
+  Stddev Time: 0.126129 ms
+  Checksum: -18576701.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 0.028293 ms
+  Max Time: 0.034665 ms
+  Mean Time: 0.029724 ms
+  Median Time: 0.029185 ms
+  Stddev Time: 0.001951 ms
+  Checksum: -26739.103328
+Benchmark Results:
+  Min Time: 7.483340 ms
+  Max Time: 7.554683 ms
+  Mean Time: 7.508455 ms
+  Median Time: 7.500491 ms
+  Stddev Time: 0.022168 ms
+  Checksum: -26739.103328
+
+INT16 / INT64 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 0.006488800048828
+  MSE: 0.000001847616042
+  Relative Error: 0.000060017438121
+
+Quantization de A
+Benchmark Results:
+  Min Time: 0.667880 ms
+  Max Time: 0.676868 ms
+  Mean Time: 0.670853 ms
+  Median Time: 0.669664 ms
+  Stddev Time: 0.002422 ms
+  Checksum: 48859162.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 0.665836 ms
+  Max Time: 0.680184 ms
+  Mean Time: 0.669142 ms
+  Median Time: 0.668542 ms
+  Stddev Time: 0.003770 ms
+  Checksum: -46599597.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 9.543326 ms
+  Max Time: 9.617105 ms
+  Mean Time: 9.580664 ms
+  Median Time: 9.583842 ms
+  Stddev Time: 0.018338 ms
+  Checksum: -1280423697784.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 0.033643 ms
+  Max Time: 0.034585 ms
+  Mean Time: 0.034163 ms
+  Median Time: 0.034284 ms
+  Stddev Time: 0.000307 ms
+  Checksum: -27686.365967
+Benchmark Results:
+  Min Time: 12.926339 ms
+  Max Time: 13.211834 ms
+  Mean Time: 13.017269 ms
+  Median Time: 12.989548 ms
+  Stddev Time: 0.081299 ms
+  Checksum: -27686.365967
+INT8 Kernel Speedup: 1.30x
+INT8 Full Speedup: 0.95x
+INT16 Kernel Speedup: 0.74x
+INT16 Full Speedup: 0.55x
+
+=== FP64 - Simple ===
+
+Direct multiplication:
+Benchmark Results:
+  Min Time: 12.034730 ms
+  Max Time: 13.613436 ms
+  Mean Time: 12.537561 ms
+  Median Time: 12.465757 ms
+  Stddev Time: 0.466461 ms
+  Checksum: -27690.714609
+
+INT8 / INT32 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 1.608795680598256
+  MSE: 0.123587047829769
+  Relative Error: 0.015522371398519
+
+Quantization de A
+Benchmark Results:
+  Min Time: 0.676737 ms
+  Max Time: 0.706392 ms
+  Mean Time: 0.683213 ms
+  Median Time: 0.679081 ms
+  Stddev Time: 0.008316 ms
+  Checksum: 188727.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 0.671396 ms
+  Max Time: 0.691405 ms
+  Mean Time: 0.677008 ms
+  Median Time: 0.675114 ms
+  Stddev Time: 0.005250 ms
+  Checksum: -178948.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 4.414524 ms
+  Max Time: 4.841674 ms
+  Mean Time: 4.506654 ms
+  Median Time: 4.462244 ms
+  Stddev Time: 0.115212 ms
+  Checksum: -18560025.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 0.037140 ms
+  Max Time: 0.042770 ms
+  Mean Time: 0.038191 ms
+  Median Time: 0.037410 ms
+  Stddev Time: 0.001833 ms
+  Checksum: -26715.097314
+Benchmark Results:
+  Min Time: 5.719888 ms
+  Max Time: 5.887141 ms
+  Mean Time: 5.779399 ms
+  Median Time: 5.773619 ms
+  Stddev Time: 0.043149 ms
+  Checksum: -26715.097314
+
+INT16 / INT64 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 0.006246205860222
+  MSE: 0.000001847187555
+  Relative Error: 0.000060010478311
+
+Quantization de A
+Benchmark Results:
+  Min Time: 0.663432 ms
+  Max Time: 0.673200 ms
+  Mean Time: 0.667088 ms
+  Median Time: 0.666217 ms
+  Stddev Time: 0.003329 ms
+  Checksum: 48859140.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 0.653544 ms
+  Max Time: 0.667409 ms
+  Mean Time: 0.660378 ms
+  Median Time: 0.659675 ms
+  Stddev Time: 0.004242 ms
+  Checksum: -46599509.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 8.756513 ms
+  Max Time: 8.928264 ms
+  Mean Time: 8.831139 ms
+  Median Time: 8.841112 ms
+  Stddev Time: 0.047860 ms
+  Checksum: -1280422137313.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 0.044453 ms
+  Max Time: 0.045335 ms
+  Mean Time: 0.044760 ms
+  Median Time: 0.044714 ms
+  Stddev Time: 0.000240 ms
+  Checksum: -27686.334227
+Benchmark Results:
+  Min Time: 11.307098 ms
+  Max Time: 11.643027 ms
+  Mean Time: 11.453789 ms
+  Median Time: 11.444877 ms
+  Stddev Time: 0.113882 ms
+  Checksum: -27686.334227
+INT8 Kernel Speedup: 2.79x
+INT8 Full Speedup: 2.16x
+INT16 Kernel Speedup: 1.41x
+INT16 Full Speedup: 1.09x
+
+=== FP80 - Simple ===
+
+Direct multiplication:
+Benchmark Results:
+  Min Time: 332.143228 ms
+  Max Time: 335.894962 ms
+  Mean Time: 333.683600 ms
+  Median Time: 333.743414 ms
+  Stddev Time: 1.141325 ms
+  Checksum: -27690.714609
+
+INT8 / INT32 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 1.608795680598237
+  MSE: 0.123587047829769
+  Relative Error: 0.015522371398519
+
+Quantization de A
+Benchmark Results:
+  Min Time: 4.835913 ms
+  Max Time: 4.907567 ms
+  Mean Time: 4.871075 ms
+  Median Time: 4.867693 ms
+  Stddev Time: 0.020252 ms
+  Checksum: 188727.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 4.845281 ms
+  Max Time: 4.899362 ms
+  Mean Time: 4.874429 ms
+  Median Time: 4.881870 ms
+  Stddev Time: 0.016395 ms
+  Checksum: -178948.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 4.890265 ms
+  Max Time: 4.954776 ms
+  Mean Time: 4.917910 ms
+  Median Time: 4.917556 ms
+  Stddev Time: 0.020263 ms
+  Checksum: -18560025.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 1.204154 ms
+  Max Time: 1.228630 ms
+  Mean Time: 1.219263 ms
+  Median Time: 1.221377 ms
+  Stddev Time: 0.006276 ms
+  Checksum: -26715.097314
+Benchmark Results:
+  Min Time: 14.879526 ms
+  Max Time: 15.205627 ms
+  Mean Time: 14.996622 ms
+  Median Time: 14.935701 ms
+  Stddev Time: 0.108863 ms
+  Checksum: -26715.097314
+
+INT16 / INT64 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 0.006246205860204
+  MSE: 0.000001847187555
+  Relative Error: 0.000060010478311
+
+Quantization de A
+Benchmark Results:
+  Min Time: 4.728021 ms
+  Max Time: 4.778176 ms
+  Mean Time: 4.741817 ms
+  Median Time: 4.734473 ms
+  Stddev Time: 0.015517 ms
+  Checksum: 48859140.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 4.713534 ms
+  Max Time: 4.745564 ms
+  Mean Time: 4.731002 ms
+  Median Time: 4.731839 ms
+  Stddev Time: 0.007817 ms
+  Checksum: -46599509.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 9.374501 ms
+  Max Time: 9.582470 ms
+  Mean Time: 9.442655 ms
+  Median Time: 9.431928 ms
+  Stddev Time: 0.052325 ms
+  Checksum: -1280422137313.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 1.190188 ms
+  Max Time: 1.226336 ms
+  Mean Time: 1.217696 ms
+  Median Time: 1.219633 ms
+  Stddev Time: 0.009358 ms
+  Checksum: -27686.334227
+Benchmark Results:
+  Min Time: 19.351548 ms
+  Max Time: 19.445153 ms
+  Mean Time: 19.394385 ms
+  Median Time: 19.389490 ms
+  Stddev Time: 0.024595 ms
+  Checksum: -27686.334227
+INT8 Kernel Speedup: 67.87x
+INT8 Full Speedup: 22.35x
+INT16 Kernel Speedup: 35.38x
+INT16 Full Speedup: 17.21x
+
+=== FP32 - oneDNN ===
+
+Direct multiplication:
+Benchmark Results:
+  Min Time: 1.637185 ms
+  Max Time: 1.663484 ms
+  Mean Time: 1.646897 ms
+  Median Time: 1.643667 ms
+  Stddev Time: 0.008130 ms
+  Checksum: -27690.597722
+
+INT8 / INT32 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 1.608787536621094
+  MSE: 0.123585829893483
+  Relative Error: 0.015522294905392
+
+Quantization de A
+Benchmark Results:
+  Min Time: 0.654194 ms
+  Max Time: 0.988421 ms
+  Mean Time: 0.763907 ms
+  Median Time: 0.714818 ms
+  Stddev Time: 0.112215 ms
+  Checksum: 188738.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 0.659705 ms
+  Max Time: 0.675746 ms
+  Mean Time: 0.663939 ms
+  Median Time: 0.661368 ms
+  Stddev Time: 0.005389 ms
+  Checksum: -178948.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 0.433071 ms
+  Max Time: 0.445724 ms
+  Mean Time: 0.436677 ms
+  Median Time: 0.436387 ms
+  Stddev Time: 0.003479 ms
+  Checksum: -18576701.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 0.023203 ms
+  Max Time: 0.023534 ms
+  Mean Time: 0.023346 ms
+  Median Time: 0.023334 ms
+  Stddev Time: 0.000085 ms
+  Checksum: -26739.103328
+Benchmark Results:
+  Min Time: 1.779582 ms
+  Max Time: 1.826299 ms
+  Mean Time: 1.796333 ms
+  Median Time: 1.797074 ms
+  Stddev Time: 0.012046 ms
+  Checksum: -26739.103328
+
+INT16 / INT64 Quantized multiplication:
+Error metrics for quantized matrix multiplication:
+  Max Error: 0.006488800048828
+  MSE: 0.000001847616042
+  Relative Error: 0.000060017438121
+
+Quantization de A
+Benchmark Results:
+  Min Time: 0.603821 ms
+  Max Time: 0.650718 ms
+  Mean Time: 0.612695 ms
+  Median Time: 0.610213 ms
+  Stddev Time: 0.012387 ms
+  Checksum: 48859162.000000
+
+Quantization de B
+Benchmark Results:
+  Min Time: 0.601686 ms
+  Max Time: 0.613289 ms
+  Mean Time: 0.606917 ms
+  Median Time: 0.606716 ms
+  Stddev Time: 0.003292 ms
+  Checksum: -46599597.000000
+
+Inter GEMM only:
+Benchmark Results:
+  Min Time: 9.790249 ms
+  Max Time: 9.851774 ms
+  Mean Time: 9.815774 ms
+  Median Time: 9.813913 ms
+  Stddev Time: 0.017335 ms
+  Checksum: -1280423697784.000000
+
+Dequantization:
+Benchmark Results:
+  Min Time: 0.031019 ms
+  Max Time: 0.031759 ms
+  Mean Time: 0.031294 ms
+  Median Time: 0.031178 ms
+  Stddev Time: 0.000250 ms
+  Checksum: -27686.365967
+Benchmark Results:
+  Min Time: 11.068000 ms
+  Max Time: 11.283123 ms
+  Mean Time: 11.119766 ms
+  Median Time: 11.112724 ms
+  Stddev Time: 0.060709 ms
+  Checksum: -27686.365967
+INT8 Kernel Speedup: 3.77x
+INT8 Full Speedup: 0.91x
+INT16 Kernel Speedup: 0.17x
+INT16 Full Speedup: 0.15x
+
+=== Precision Comparison ===
+FP32 relative error: 0.00000040624007970740
+FP64 relative error: 0.00000000000000075639
