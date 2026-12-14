@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <numeric>
 #include <limits>
+#include <immintrin.h>
+#include <dnnl.h>
 using namespace std;
 
 template<typename T>
@@ -32,7 +34,7 @@ template<typename Q, typename T>
 T quant_scale(const T *data, size_t n) {
     T max_value = max_abs(data, n);
     if (max_value == T(0)) {
-        return T(1); // Éviter la division par zéro, retourner 1.0f.
+        return T(1);
     }
     return max_value / static_cast<T>(std::numeric_limits<Q>::max()); // Échelle pour quantification
 }
@@ -223,15 +225,74 @@ Matrix<Acc> matmul_ikj(
     return C;
 }
 
+Matrix<float> matmul_gemm(
+    const Matrix<float>& A,
+    const Matrix<float>& B
+) {
+    if (A.cols != B.rows) {
+        throw invalid_argument("Invalid dimensions.");
+    }
+
+    Matrix<float> C(A.rows, B.cols);
+
+    // Calcul le produit uAB + vC avec u=1.0 et v=0.0
+    auto status = dnnl_sgemm(
+        'N', 'N', // Pas de transposition pour A et B
+        A.rows, B.cols, A.cols,
+        1.0f,
+        A.data, A.cols,
+        B.data, B.cols,
+        0.0f,
+        C.data, C.cols
+    );
+
+    if (status != dnnl_success) {
+        throw runtime_error("GEMM failed.");
+    }
+
+    return C;
+}
+
+Matrix<int32_t> matmul_gemm_int8(
+    const Matrix<int8_t>& A,
+    const Matrix<int8_t>& B
+) {
+    if (A.cols != B.rows) {
+        throw invalid_argument("Invalid dimensions.");
+    }
+
+    Matrix<int32_t> C(A.rows, B.cols);
+
+    const int32_t offset = 0;
+
+    // Calcul le produit uAB + vC avec u=1.0 et v=0.0
+    auto status = dnnl_gemm_s8s8s32(
+        'N', 'N', 'F',
+        A.rows, B.cols, A.cols,
+        1.0f,
+        A.data, A.cols, 0,
+        B.data, B.cols, 0,
+        0.0f,
+        C.data, C.cols, &offset
+    );
+
+    if (status != dnnl_success) {
+        throw runtime_error("INT8 GEMM failed.");
+    }
+
+    return C;
+}
+
 /* Remarque : INT8 vaut 127 au max et 2^31-1 pour un INT32, le coef maximal d'un produit de matrice quantifiée est n*127^2.
     On peut donc multiplier des matrices de taille n < 2^31/(127^2) = 133169. On est donc très loin d'avoir un overflow sur un int32_t.
 */
-template<typename Acc, typename T, typename Q>
+template<typename Acc, typename T, typename Q, typename Mul>
 Matrix<T> quantized_matmul(
     const QMatrix<T, Q>& QA,
-    const QMatrix<T, Q>& QB
+    const QMatrix<T, Q>& QB,
+    Mul mul
 ) {
-    Matrix<Acc> S = matmul_ikj<Q, Acc>(QA.mat, QB.mat); // Cette matrice n'est PAS la quantifiée du produit !
+    Matrix<Acc> S = mul(QA.mat, QB.mat); // Cette matrice n'est PAS la quantifiée du produit !
     Matrix<T> C(S.rows, S.cols);
     T scale = QA.scale * QB.scale;
     for (size_t i = 0; i < S.rows; ++i) {
@@ -346,15 +407,16 @@ BenchmarkResult benchmark(
     return result;
 }
 
-template<typename Q, typename Acc, typename T>
+template<typename Q, typename Acc, typename T, typename Mul>
 BenchmarkResult benchmark_quantization(
     const Matrix<T>& A,
     const Matrix<T>& B,
-    const Matrix<T>& AB
+    const Matrix<T>& AB,
+    Mul mul
 ) {
     auto QA = quantize_matrix<Q>(A);
     auto QB = quantize_matrix<Q>(B);
-    auto QAB = quantized_matmul<Acc>(QA, QB);
+    auto QAB = quantized_matmul<Acc>(QA, QB, mul);
     auto err = compute_errors(AB.data, QAB.data, AB.rows * AB.cols);
     printf("Error metrics for quantized matrix multiplication:\n");
     printf("  Max Error: %.15Lf\n", err.max_error);
@@ -363,29 +425,32 @@ BenchmarkResult benchmark_quantization(
     auto stats = benchmark([&]() {
         auto QA = quantize_matrix<Q>(A);
         auto QB = quantize_matrix<Q>(B);
-        return quantized_matmul<Acc>(QA, QB);
+        return quantized_matmul<Acc>(QA, QB, mul);
     });
     stats.print();
     return stats;
 }
 
-template<typename T>
+template<typename T, typename Mul, typename Mul8, typename Mul16>
 void benchmark_precision(
     const Matrix<T>& A,
     const Matrix<T>& B,
-    const char* name
+    const char* name,
+    Mul mul,
+    Mul8 mul8,
+    Mul16 mul16
 ) {
     auto AB = matmul_ikj<T, T>(A, B);
     printf("\n=== %s ===\n", name);
     printf("\nDirect multiplication:\n");
     auto stats_direct = benchmark([&]() {
-        return matmul_ikj<T, T>(A, B);
+        return mul(A, B);
     });
     stats_direct.print();
     printf("\nINT8 / INT32 Quantized multiplication:\n");
-    auto stats_q8 = benchmark_quantization<int8_t, int32_t, T>(A, B, AB);
+    auto stats_q8 = benchmark_quantization<int8_t, int32_t>(A, B, AB, mul8);
     printf("\nINT16 / INT64 Quantized multiplication:\n");
-    auto stats_q16 = benchmark_quantization<int16_t, int64_t, T>(A, B, AB);
+    auto stats_q16 = benchmark_quantization<int16_t, int64_t>(A, B, AB, mul16);
     printf("INT 8 Speedup: %.2fx\n", stats_direct.median_ms / stats_q8.median_ms);
     printf("INT16 Speedup: %.2fx\n", stats_direct.median_ms / stats_q16.median_ms);
 }
@@ -405,9 +470,30 @@ int main(void) {
     auto B32 = cast_matrix<float>(B80);
 
     // Precision benchmarking
-    benchmark_precision(A32, B32, "FP32");
-    benchmark_precision(A64, B64, "FP64");
-    benchmark_precision(A80, B80, "FP80");
+    benchmark_precision(
+        A32, B32, "FP32 - Simple",
+        matmul_ikj<float, float>,
+        matmul_ikj<int8_t, int32_t>,
+        matmul_ikj<int16_t, int64_t>
+    );
+    benchmark_precision(
+        A64, B64, "FP64 - Simple",
+        matmul_ikj<double, double>,
+        matmul_ikj<int8_t, int32_t>,
+        matmul_ikj<int16_t, int64_t>
+    );
+    benchmark_precision(
+        A80, B80, "FP80 - Simple",
+        matmul_ikj<long double, long double>,
+        matmul_ikj<int8_t, int32_t>,
+        matmul_ikj<int16_t, int64_t>
+    );
+    benchmark_precision(
+        A32, B32, "FP32 - oneDNN",
+        matmul_gemm,
+        matmul_gemm_int8,
+        matmul_ikj<int16_t, int64_t>
+    );
 
     // Multiplication comparison
     auto AB80 = matmul_ikj<long double, long double>(A80, B80);
