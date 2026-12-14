@@ -422,6 +422,35 @@ BenchmarkResult benchmark_quantization(
     printf("  Max Error: %.15Lf\n", err.max_error);
     printf("  MSE: %.15Lf\n", err.mse);
     printf("  Relative Error: %.15Lf\n", err.relative_error);
+
+    // === BENCHMARKS ===
+    printf("\nQuantization de A\n");
+    benchmark([&]() {
+        return quantize_matrix<Q>(A).mat;
+    }).print();
+
+    printf("\nQuantization de B\n");
+    benchmark([&]() {
+        return quantize_matrix<Q>(B).mat;
+    }).print();
+
+    printf("\nInter GEMM only:\n");
+    auto stats_kernel = benchmark([&]() {
+        return mul(QA.mat, QB.mat);
+    });
+    stats_kernel.print();
+
+    auto S = mul(QA.mat, QB.mat);
+    T scale = QA.scale * QB.scale;
+    printf("\nDequantization:\n");
+    benchmark([&]() {
+        Matrix<T> C(S.rows, S.cols);
+        dequantize_array(S.data, C.data, S.rows * S.cols, scale);
+        return C;
+    }).print();
+
+    // === ANCIEN BENCHMARK ===
+
     auto stats = benchmark([&]() {
         auto QA = quantize_matrix<Q>(A);
         auto QB = quantize_matrix<Q>(B);
